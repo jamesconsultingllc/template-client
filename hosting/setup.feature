@@ -9,6 +9,7 @@ Feature: Select one host for a new or existing GitHub client repository
     Given main and develop have the same reviewed site and generated configuration
     When I explicitly provision Cloudflare
     Then Wrangler deploys dev first and prod only if dev succeeds
+    And both deployments use the validated wrangler.jsonc even if a framework left a config redirect
     And the setup refuses to deploy a different repository's Worker configuration
 
   Scenario: Azure Static Web Apps

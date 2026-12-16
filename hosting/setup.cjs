@@ -59,7 +59,7 @@ function setup(provider, root, run = execSync, ...options) {
     throw new Error('First deploy requires clean public and wrangler.jsonc matching origin/main and origin/develop.');
   }
   for (const env of ['dev', 'prod']) {
-    run(`npx --yes wrangler@4.173.1 deploy --env ${env}`, { cwd: root, stdio: 'inherit' });
+    run(`npx --yes wrangler@4.173.1 deploy --config wrangler.jsonc --env ${env}`, { cwd: root, stdio: 'inherit' });
   }
   return `Deployed ${name}-dev and ${name}-prod. Connect each Worker to GitHub in Cloudflare Builds.`;
 }

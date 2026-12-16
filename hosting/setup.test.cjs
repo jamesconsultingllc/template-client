@@ -43,8 +43,8 @@ test('explicit provisioning deploys both matching branches, stopping on the firs
   };
   setup('cloudflare', dir, run, '--provision');
   assert.equal(commands.length, 2);
-  assert.match(commands[0], /wrangler@[\d.]+ deploy --env dev$/);
-  assert.match(commands[1], /wrangler@[\d.]+ deploy --env prod$/);
+  assert.match(commands[0], /wrangler@[\d.]+ deploy --config wrangler\.jsonc --env dev$/);
+  assert.match(commands[1], /wrangler@[\d.]+ deploy --config wrangler\.jsonc --env prod$/);
   const failed = command => {
     if (command.includes('--env dev')) throw new Error('dev failed');
     return run(command);

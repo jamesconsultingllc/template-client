@@ -35,12 +35,12 @@ Cloudflare Workers Builds watches GitHub directly. **No GitHub Actions workflow 
 
 ### Generate and verify locally
 
-Run these commands in the destination repository root on `feature/hosting`. They do not deploy:
+Run these commands in the destination repository root on `feature/hosting`. They do not deploy. Keep `--config wrangler.jsonc` in each command so Wrangler uses the file you reviewed instead of a framework's generated configuration.
 
 ```sh
 node hosting/setup.cjs cloudflare
-npx --yes wrangler@4.173.1 deploy --env dev --dry-run
-npx --yes wrangler@4.173.1 deploy --env prod --dry-run
+npx --yes wrangler@4.173.1 deploy --config wrangler.jsonc --env dev --dry-run
+npx --yes wrangler@4.173.1 deploy --config wrangler.jsonc --env prod --dry-run
 ```
 
 Setup writes `wrangler.jsonc` using the normalized repository name and numeric GitHub repository ID. For example, `my-site-12345-dev` and `my-site-12345-prod` are separate Workers, not versions of one Worker. Review the printed names. Do not copy another project's configuration or run a bare `wrangler deploy`.
@@ -71,10 +71,14 @@ Authorize the [Cloudflare Workers and Pages GitHub App](https://developers.cloud
 
 Set these values in each Worker's build configuration and **Branch control**. In Cloudflare, *production branch* means the live branch of that particular Worker.
 
-| Worker suffix | Production branch | Deploy command | Enable Preview Builds | Preview command |
-| --- | --- | --- | --- | --- |
-| `-prod` | `main` | `npx wrangler@4.173.1 deploy --env prod` | No | Not used |
-| `-dev` | `develop` | `npx wrangler@4.173.1 deploy --env dev` | Yes | `npx wrangler@4.173.1 preview --env dev` |
+| Worker suffix | Production branch | Enable Preview Builds |
+| --- | --- | --- |
+| `-prod` | `main` | No |
+| `-dev` | `develop` | Yes |
+
+- **Production deploy command:** `npx wrangler@4.173.1 deploy --config wrangler.jsonc --env prod`
+- **Development deploy command:** `npx wrangler@4.173.1 deploy --config wrangler.jsonc --env dev`
+- **Development preview command:** `npx wrangler@4.173.1 preview --config wrangler.jsonc --env dev`
 
 These settings live in [Workers Builds, not Wrangler](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/). For the Builds API, the branch is `git_repository.branch`, the deploy command is `production_settings.deploy_command`, and only dev needs `previews_enabled: true` and `previews_base_config.deploy_command` set to the preview command.
 
