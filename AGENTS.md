@@ -165,6 +165,7 @@ All code must follow **OWASP WSTG v4.2** and address **OWASP Top 10:2025**.
 
 - [ ] All endpoints verify resource ownership (no IDOR)
 - [ ] Security headers configured, no debug info in prod
+- [ ] Strict CSP sent on every response: no `unsafe-inline`, `unsafe-eval` or wildcard sources (static files use the host's headers file, see README; code-generated responses set it themselves, with a nonce for inline scripts)
 - [ ] Dependencies audited, lockfiles used
 - [ ] Strong encryption, no hardcoded secrets
 - [ ] Parameterized queries, no XSS

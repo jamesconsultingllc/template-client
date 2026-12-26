@@ -3,6 +3,32 @@ const { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSyn
 const { join } = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
 
+const headers = require('./security-headers.json');
+
+/** Each host reads its headers from its own file in the published directory. */
+const headerFiles = {
+  cloudflare: {
+    name: '_headers',
+    contents: ['/*', ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`)].join('\n') + '\n',
+  },
+  azure: {
+    name: 'staticwebapp.config.json',
+    contents: JSON.stringify({ globalHeaders: headers }, null, 2) + '\n',
+  },
+};
+
+/** Add security headers unless the project already has its own rules. */
+function addSecurityHeaders(provider, root) {
+  const { name, contents } = headerFiles[provider];
+  const path = join(root, 'public', name);
+  if (existsSync(path)) {
+    return `Kept your existing public/${name}. Compare it with hosting/security-headers.json.`;
+  }
+  mkdirSync(join(root, 'public'), { recursive: true });
+  writeFileSync(path, contents, { flag: 'wx' });
+  return `Added security headers in public/${name}. Allow any third-party services your site uses there.`;
+}
+
 /** Select one provider in a client checkout. Only cloudflare --provision may publish. */
 function setup(provider, root, run = execSync, ...options) {
   const provision = provider === 'cloudflare' && options.length === 1 && options[0] === '--provision';
@@ -32,7 +58,7 @@ function setup(provider, root, run = execSync, ...options) {
   if (provider === 'azure') {
     mkdirSync(workflows, { recursive: true });
     copyFileSync(join(__dirname, 'azure.yml'), join(workflows, 'azure-static-web-apps.yml'), constants.COPYFILE_EXCL);
-    return 'Azure workflow added. Configure AZURE_STATIC_WEB_APPS_API_TOKEN before pushing.';
+    return `Azure workflow added. Configure AZURE_STATIC_WEB_APPS_API_TOKEN before pushing. ${addSecurityHeaders(provider, root)}`;
   }
 
   const slug = repo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28).replace(/^-|-$/g, '');
@@ -46,7 +72,7 @@ function setup(provider, root, run = execSync, ...options) {
   };
   if (!provision) {
     writeFileSync(path, JSON.stringify(config, null, 2) + '\n', { flag: 'wx' });
-    return `Created wrangler.jsonc for ${name}-dev (develop) and ${name}-prod (main). Follow the README to provision and connect both Workers.`;
+    return `Created wrangler.jsonc for ${name}-dev (develop) and ${name}-prod (main). Follow the README to provision and connect both Workers. ${addSecurityHeaders(provider, root)}`;
   }
 
   if (!existsSync(path) || !isDeepStrictEqual(JSON.parse(readFileSync(path, 'utf8')), config)) {
