@@ -92,6 +92,41 @@ test('Azure installs only its workflow and prevents adding Cloudflare on top', t
   assert.equal(existsSync(join(dir, 'wrangler.jsonc')), false);
 });
 
+test('each host gets the shared security headers in the only file it reads', t => {
+  const headers = JSON.parse(readFileSync(join(__dirname, 'security-headers.json'), 'utf8'));
+  const cloudflare = project(t);
+  setup('cloudflare', cloudflare, github());
+  const [path, ...lines] = readFileSync(join(cloudflare, 'public', '_headers'), 'utf8').trimEnd().split('\n');
+  assert.equal(path, '/*');
+  assert.deepEqual(lines, Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`));
+  assert.equal(existsSync(join(cloudflare, 'public', 'staticwebapp.config.json')), false);
+
+  const azure = project(t);
+  setup('azure', azure, github());
+  const config = JSON.parse(readFileSync(join(azure, 'public', 'staticwebapp.config.json'), 'utf8'));
+  assert.deepEqual(config, { globalHeaders: headers });
+  assert.equal(existsSync(join(azure, 'public', '_headers')), false);
+});
+
+test('the Content Security Policy blocks inline code, other origins and framing', () => {
+  const headers = JSON.parse(readFileSync(join(__dirname, 'security-headers.json'), 'utf8'));
+  const policy = headers['Content-Security-Policy'];
+  assert.match(policy, /^default-src 'none'; script-src 'self'; style-src 'self';/);
+  assert.match(policy, /frame-ancestors 'none'/);
+  assert.doesNotMatch(policy, /unsafe-|\*|https?:/);
+});
+
+test('existing security headers are kept and reported for review', t => {
+  for (const [provider, file] of [['cloudflare', '_headers'], ['azure', 'staticwebapp.config.json']]) {
+    const dir = project(t);
+    mkdirSync(join(dir, 'public'));
+    const path = join(dir, 'public', file);
+    writeFileSync(path, 'existing rules');
+    assert.match(setup(provider, dir, github()), new RegExp(`Kept your existing public/${file}`));
+    assert.equal(readFileSync(path, 'utf8'), 'existing rules');
+  }
+});
+
 test('unconfigured, fork, template and unverifiable targets cannot activate hosting', t => {
   const dir = project(t);
   assert.throws(() => setup('other', dir, github()), /cloudflare.*azure/);

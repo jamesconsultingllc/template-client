@@ -17,6 +17,16 @@ Feature: Select one host for a new or existing GitHub client repository
     Then only the Azure deployment workflow is installed
     And main publishes production, develop publishes development and pull requests use previews
 
+  Scenario: Security headers for the selected host
+    When I select a host in a client repository
+    Then public has a strict Content Security Policy and security headers in the file that host reads
+    And the other host's headers file is not added
+
+  Scenario: Protect existing security headers
+    Given the project already has the selected host's headers file
+    When I set up hosting
+    Then that file is left unchanged and setup asks me to review it
+
   Scenario: Protect existing setup
     Given the project already has a hosting configuration
     When I try to set up hosting again
